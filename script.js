@@ -3,12 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const listContainer = document.getElementById('listNamesContainer');
     const audio = document.getElementById('audioPlayer');
     const playBtn = document.getElementById('playBtn');
-    const pauseBtn = document.getElementById('pauseBtn');
 
-    const currentNameDisplay = document.getElementById('currentNameDisplay');
-    const displayName = document.getElementById('displayName');
-    const displayMeaning = document.getElementById('displayMeaning');
-    const displayExplanation = document.getElementById('displayExplanation');
 
     const tabBtns = document.querySelectorAll('.tab-btn');
     const views = document.querySelectorAll('.view-section');
@@ -79,7 +74,8 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.classList.add('active');
             const targetId = btn.getAttribute('data-target');
             document.getElementById(targetId).style.display = 'block';
-            if (targetId !== 'audioView') { audio.pause(); pauseBtn.style.display = 'none'; playBtn.style.display = 'inline-block'; }
+            if (targetId !== 'audioView') { audio.pause(); }
+            document.body.classList.toggle('has-player', targetId === 'audioView');
             if (targetId === 'kidsView') { initKidsGames(); }
         });
     });
@@ -172,22 +168,47 @@ document.addEventListener('DOMContentLoaded', () => {
     shareDarkBtn.addEventListener('click', () => captureAndShare('dark'));
 
     // --- 5. الصوت ---
-    playBtn.addEventListener('click', () => { audio.play(); playBtn.style.display = 'none'; pauseBtn.style.display = 'inline-block'; });
-    pauseBtn.addEventListener('click', () => { audio.pause(); pauseBtn.style.display = 'none'; playBtn.style.display = 'inline-block'; });
-    audio.addEventListener('ended', () => { pauseBtn.style.display = 'none'; playBtn.style.display = 'inline-block'; });
+    const seekBar = document.getElementById('seekBar'); const timeLabel = document.getElementById('timeLabel'); const playerName = document.getElementById('playerName');
+    const fmt = (t) => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+    let seeking = false; let fixScrollT;
+    function setPlayingUI(on) { playBtn.classList.toggle('is-playing', on); const l = on ? 'إيقاف مؤقت' : 'تشغيل'; playBtn.setAttribute('aria-label', l); playBtn.title = l; }
+    function togglePlay() { if (audio.paused) { const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { setPlayingUI(false); playerName.textContent = 'تعذر تشغيل الصوت، حاول مرة أخرى'; }); } else { audio.pause(); } }
+    playBtn.addEventListener('click', togglePlay);
+    audio.addEventListener('play', () => setPlayingUI(true));
+    audio.addEventListener('pause', () => setPlayingUI(false));
+    audio.addEventListener('ended', () => { setPlayingUI(false); });
+    audio.addEventListener('error', () => { playerName.textContent = 'تعذر تحميل ملف الصوت'; });
+    function updateTime() { const d = audio.duration || 0; timeLabel.textContent = fmt(audio.currentTime) + ' / ' + fmt(d); if (!seeking && d) seekBar.value = (audio.currentTime / d) * 100; }
+    audio.addEventListener('loadedmetadata', updateTime);
+    seekBar.addEventListener('input', () => { seeking = true; const d = audio.duration || 0; timeLabel.textContent = fmt((seekBar.value / 100) * d) + ' / ' + fmt(d); });
+    seekBar.addEventListener('change', () => { const d = audio.duration || 0; if (d) audio.currentTime = (seekBar.value / 100) * d; seeking = false; syncName(true); });
 
-    audio.addEventListener('timeupdate', () => {
-        const currentTime = audio.currentTime;
-        const newActiveIndex = asmaUlHusna.findLastIndex(item => currentTime >= item.time);
-        if (newActiveIndex !== activeIndex && newActiveIndex !== -1) {
-            currentNameDisplay.style.display = 'block'; displayName.textContent = asmaUlHusna[newActiveIndex].name; displayMeaning.textContent = asmaUlHusna[newActiveIndex].meaning; displayExplanation.textContent = asmaUlHusna[newActiveIndex].explanation;
-            document.querySelectorAll('#audioNamesContainer .name-card').forEach(card => card.classList.remove('active'));
-            for (let i = 0; i <= newActiveIndex; i++) { const card = document.getElementById(`name-${i}`); if (card) card.classList.add('shown'); }
-            const activeCard = document.getElementById(`name-${newActiveIndex}`);
-            if (activeCard) { activeCard.classList.add('active'); if (!isUserScrolling) { const header = document.getElementById('mainHeader'); window.scrollTo({ top: (activeCard.getBoundingClientRect().top + window.scrollY) - ((header ? header.offsetHeight : 0) + currentNameDisplay.offsetHeight + 40), behavior: 'smooth' }); } }
-            activeIndex = newActiveIndex;
-        }
+    function highlightName(idx, forceScroll) {
+        const item = asmaUlHusna[idx];
+        playerName.textContent = idx < 0 ? 'مقدمة' : item.name;
+        document.querySelectorAll('#audioNamesContainer .name-card.active').forEach(card => card.classList.remove('active'));
+        for (let i = 0; i < asmaUlHusna.length; i++) { const card = document.getElementById(`name-${i}`); if (card) card.classList.toggle('shown', i <= idx); }
+        const activeCard = document.getElementById(`name-${idx}`);
+        if (activeCard) { activeCard.classList.add('active'); if (forceScroll || !isUserScrolling) { activeCard.scrollIntoView({ behavior: 'smooth', block: 'start' }); clearTimeout(fixScrollT); fixScrollT = setTimeout(() => { if (isUserScrolling && !forceScroll) return; const top = activeCard.getBoundingClientRect().top; if (top < 70 || top > 130) window.scrollTo({ top: window.scrollY + top - 100, behavior: 'smooth' }); }, 900); } }
+    }
+    function syncName(forceScroll) {
+        const t = audio.currentTime;
+        const idx = asmaUlHusna.findLastIndex(item => t >= item.time);
+        if (idx !== activeIndex) { activeIndex = idx; highlightName(idx, forceScroll); }
+    }
+    audio.addEventListener('timeupdate', () => { updateTime(); syncName(false); });
+    audio.addEventListener('seeked', () => { updateTime(); syncName(false); });
+
+    // الضغط على أي اسم يقفز لموضعه في التلاوة
+    audioContainer.addEventListener('click', (e) => {
+        if (e.target.closest('.card-actions')) return;
+        const card = e.target.closest('.name-card'); if (!card) return;
+        const idx = parseInt(card.id.replace('name-', ''), 10); const item = asmaUlHusna[idx];
+        if (!item || typeof item.time !== 'number') return;
+        audio.currentTime = item.time + 0.01; activeIndex = -2; syncName(true);
+        if (audio.paused) togglePlay();
     });
+    document.body.classList.add('has-player');
 
     // ==========================================
     // 6. منطق الألعاب (الخريطة والمجرة)
@@ -204,7 +225,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const quizNameEl = document.getElementById('quizName');
     const quizOptionsEl = document.getElementById('quizOptions');
 
+    // Progress and badges (one badge for every 10 names completed, plus a final one at 99)
+    let mapProgressEl = document.getElementById('mapProgress');
+    if (!mapProgressEl) { mapProgressEl = document.createElement('div'); mapProgressEl.id = 'mapProgress'; mapProgressEl.className = 'map-progress'; mapContainer.parentNode.insertBefore(mapProgressEl, mapContainer); }
+    function renderMapProgress() {
+        const total = 99; const done = Math.max(0, Math.min(highestUnlockedNode - 1, total));
+        const marks = [10, 20, 30, 40, 50, 60, 70, 80, 90, 99];
+        const level = marks.filter(m => done >= m).length;
+        mapProgressEl.innerHTML = `<div class="progress-top"><strong>التقدم: ${done} من ${total}</strong><span>المستوى ${level}</span></div>
+            <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><span style="width:${(done / total * 100).toFixed(1)}%"></span></div>
+            <div class="badge-row">${marks.map(m => `<span class="badge ${done >= m ? 'earned' : ''}" title="${m}"><i>${done >= m ? '🏅' : '🔒'}</i><small>${m}</small></span>`).join('')}</div>`;
+    }
+
     function initInteractiveMap() {
+        renderMapProgress();
         mapContainer.innerHTML = ''; const namesToDisplay = asmaUlHusna.filter(item => item.id <= 99);
         namesToDisplay.forEach(item => {
             const node = document.createElement('div'); node.className = 'map-node'; node.setAttribute('data-id', item.id);
@@ -216,7 +250,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (highestUnlockedNode > namesToDisplay.length) {
             const done = document.createElement('div'); done.className = 'map-finish';
-            done.innerHTML = '<h3>ما شاء الله! أتممت كل المحطات 🎉</h3><p>جمعت نجومك كلها. يمكنك إعادة الرحلة متى شئت.</p>';
+            done.innerHTML = '<h3>ما شاء الله! أتممت كل المحطات 🎉</h3><p>اكتب اسمك لتحصل على شهادتك، ويمكنك إعادة الرحلة متى شئت.</p>';
+            const nameIn = document.createElement('input'); nameIn.type = 'text'; nameIn.maxLength = 30; nameIn.className = 'cert-input'; nameIn.placeholder = 'اكتب اسمك هنا'; nameIn.value = localStorage.getItem('kidsName') || '';
+            const certBtn = document.createElement('button'); certBtn.className = 'btn primary-btn'; certBtn.textContent = 'احصل على شهادتك 🏅';
+            certBtn.addEventListener('click', () => makeCertificate(nameIn.value.trim()));
+            done.appendChild(nameIn); done.appendChild(certBtn);
             const again = document.createElement('button'); again.className = 'btn primary-btn'; again.textContent = 'ابدأ الرحلة من جديد';
             again.addEventListener('click', () => { highestUnlockedNode = 1; localStorage.setItem('highestMapNode', 1); initInteractiveMap(); });
             done.appendChild(again); mapContainer.appendChild(done);
@@ -297,5 +335,41 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
     document.getElementById('refreshGalaxyBtn').addEventListener('click', generatePlanets); document.getElementById('closePlanetBtn').addEventListener('click', () => planetModal.style.display = 'none');
+
+    // ---- Speak the name (browser speech synthesis, device voice only; hidden when no Arabic voice is installed) ----
+    const speakBtns = [document.getElementById('speakQuizBtn'), document.getElementById('speakPlanetBtn')];
+    let arabicVoice = null;
+    function pickVoice() {
+        if (!('speechSynthesis' in window)) return;
+        const voices = window.speechSynthesis.getVoices();
+        // Only on-device voices: network voices would send the text to an outside service.
+        arabicVoice = voices.find(v => /^ar/i.test(v.lang) && v.localService) || null;
+        speakBtns.forEach(b => { b.style.display = arabicVoice ? '' : 'none'; });
+    }
+    if ('speechSynthesis' in window) { pickVoice(); window.speechSynthesis.addEventListener('voiceschanged', pickVoice); }
+    function speakText(text) {
+        if (!arabicVoice) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text); u.voice = arabicVoice; u.lang = arabicVoice.lang; u.rate = 0.8;
+        window.speechSynthesis.speak(u);
+    }
+    document.getElementById('speakQuizBtn').addEventListener('click', () => speakText(quizNameEl.textContent));
+    document.getElementById('speakPlanetBtn').addEventListener('click', () => speakText(planetNameEl.textContent));
+
+    // ---- Certificate (same html2canvas approach as the share-as-image feature) ----
+    async function makeCertificate(childName) {
+        if (!childName) { alert('اكتب اسمك أولاً'); return; }
+        localStorage.setItem('kidsName', childName);
+        document.getElementById('certName').textContent = childName;
+        document.getElementById('certDate').textContent = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+        try {
+            const canvas = await html2canvas(document.getElementById('certCard'), { scale: 2, useCORS: true, backgroundColor: null });
+            const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+            const file = new File([blob], 'شهادة_أسماء_الله_الحسنى.png', { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'شهادة أسماء الله الحسنى' }); return; } catch (e) { /* cancelled: fall back to download */ } }
+            const link = document.createElement('a'); link.download = file.name; link.href = canvas.toDataURL('image/png'); link.click();
+        } catch (err) { console.error(err); alert('حدث خطأ أثناء إنشاء الشهادة. يرجى المحاولة مرة أخرى.'); }
+    }
+    window.__makeCertificate = makeCertificate;
     renderData();
 });
