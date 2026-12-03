@@ -955,3 +955,42 @@ body.is-scrolled .current-name-display .explanation {
 .kids-tab-btn { min-height: 44px; }
 .kids-tab-btn.active, .kids-tab-btn:hover, .kids-tab.active, .kids-tab:hover { color: #102a43; }
 .kids-tab-btn.active, .kids-tab-btn:hover { font-weight: 700; }
+
+/* ---- Map progress, badges, speak button, certificate ---- */
+.map-progress { max-width: 520px; margin: 10px auto 6px; text-align: center; }
+.progress-top { display: flex; justify-content: space-between; align-items: center; color: var(--text-main); margin-bottom: 8px; }
+.progress-top span { color: var(--gold); font-weight: 700; }
+.progress-bar { height: 12px; border-radius: 999px; background: var(--glass-bg); border: 1px solid var(--glass-border); overflow: hidden; }
+.progress-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), #f5d76e); border-radius: 999px; transition: width 0.6s ease; }
+.badge-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.badge { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 44px; height: 52px; border-radius: 12px; border: 1px solid var(--glass-border); background: var(--glass-bg); opacity: 0.55; }
+.badge i { font-style: normal; font-size: 1.25rem; line-height: 1.2; }
+.badge small { font-size: 0.7rem; color: var(--text-muted); }
+.badge.earned { opacity: 1; border-color: var(--gold); box-shadow: 0 0 10px rgba(212, 175, 55, 0.35); }
+.speak-btn { min-height: 44px; margin: 8px 0; }
+.cert-input { display: block; margin: 0 auto 12px; width: min(280px, 90%); min-height: 44px; padding: 8px 14px; border-radius: 12px; border: 2px solid var(--gold); background: var(--glass-bg); color: var(--text-main); font-family: inherit; font-size: 1.1rem; text-align: center; }
+.map-finish .btn { min-height: 44px; }
+.cert-card { width: 900px; height: 640px; padding: 24px; background: #fffaf0; box-sizing: border-box; direction: rtl; font-family: 'Cairo', sans-serif; }
+.cert-border { width: 100%; height: 100%; box-sizing: border-box; border: 6px double #d4af37; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; color: #102a43; }
+.cert-top { font-family: 'Amiri', serif; font-size: 3rem; font-weight: 700; color: #b8941f; margin: 0 0 18px; }
+.cert-line { font-size: 1.4rem; margin: 8px 0; }
+.cert-name { font-family: 'Amiri', serif; font-size: 3.4rem; margin: 10px 0; color: #0f4c3a; }
+.cert-date { font-size: 1.1rem; color: #486581; margin: 14px 0 0; }
+.cert-footer { margin-top: 26px; font-size: 1rem; color: #0f4c3a; font-weight: 700; }
+
+/* ===== Player bar (listen view) ===== */
+.audio-hint { font-size: 0.9rem; color: var(--text-muted); margin: 6px 0 0; }
+.player-bar { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1001; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: var(--bg-color); border-top: 2px solid var(--gold); box-shadow: 0 -8px 24px rgba(0,0,0,0.15); }
+body.has-player .player-bar { display: block; }
+body.has-player .floating-controls { bottom: 112px; }
+body.has-player #audioView { padding-bottom: 130px; }
+.player-name { font-family: 'Amiri', serif; font-size: 1.5rem; color: var(--gold); text-align: center; line-height: 1.3; min-height: 1.9rem; }
+.player-row { display: flex; align-items: center; gap: 12px; max-width: 700px; margin: 4px auto 0; }
+.player-toggle { flex: 0 0 52px; width: 52px; height: 52px; border-radius: 50%; border: none; background: var(--gold); color: #000; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.player-toggle .ic-pause { display: none; }
+.player-toggle.is-playing .ic-pause { display: block; }
+.player-toggle.is-playing .ic-play { display: none; }
+.seek-bar { flex: 1; min-width: 0; height: 44px; accent-color: var(--gold); cursor: pointer; background: transparent; }
+.time-label { flex: 0 0 auto; font-size: 0.85rem; color: var(--text-muted); font-variant-numeric: tabular-nums; min-width: 78px; text-align: center; }
+#audioNamesContainer .name-card { cursor: pointer; scroll-margin: 100px 0 130px; }
+@media (max-width: 420px) { .time-label { min-width: 66px; font-size: 0.78rem; } .player-row { gap: 8px; } }
