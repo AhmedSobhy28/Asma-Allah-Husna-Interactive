@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>أسماء الله الحسنى</title>
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=4">
     <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -34,18 +34,9 @@
         </div>
         <div class="audio-controls glass">
             <p>استمع وتدبر معاني أسماء الله الحسنى</p>
-            <button id="playBtn" class="btn primary-btn">تشغيل النغمة 🎵</button>
-            <button id="pauseBtn" class="btn outline-btn" style="display: none;">إيقاف ⏸</button>
-            <audio id="audioPlayer" src="99_Names_of_Allah_Al_Asma_Ul_Husna_The_first_pillar_of_īmān_.mp3" preload="auto"></audio>
+            <p class="audio-hint">اضغط على أي اسم ليبدأ التلاوة منه</p>
         </div>
-
-        <div id="currentNameDisplay" class="current-name-display glass" style="display: none;">
-            <h2 id="displayName"></h2>
-            <div class="details">
-                <p id="displayMeaning" class="meaning"></p>
-                <p id="displayExplanation" class="explanation"></p>
-            </div>
-        </div>
+        <audio id="audioPlayer" src="99_Names_of_Allah_Al_Asma_Ul_Husna_The_first_pillar_of_īmān_.mp3" preload="metadata"></audio>
         <div class="names-grid" id="audioNamesContainer"></div>
     </main>
 
@@ -71,6 +62,7 @@
                     <div class="modal-content glass">
                         <h2 id="quizName" class="quiz-title"></h2>
                         <p class="quiz-question">ما هو المعنى الصحيح لهذا الاسم؟</p>
+                        <button id="speakQuizBtn" class="btn outline-btn speak-btn" style="display: none;">🔊 اسمع الاسم</button>
                         <div id="quizOptions" class="quiz-options"></div>
                         <button id="closeQuizBtn" class="btn outline-btn" style="margin-top: 15px;">إغلاق</button>
                     </div>
@@ -89,6 +81,7 @@
                     <div class="modal-content galaxy-modal">
                         <h2 id="planetName" class="planet-title"></h2>
                         <p id="planetMeaning" class="planet-desc"></p>
+                        <button id="speakPlanetBtn" class="btn outline-btn speak-btn" style="display: none; margin-top: 14px;">🔊 اسمع الاسم</button>
                         <button id="closePlanetBtn" class="btn primary-btn" style="margin-top: 20px;">استمر في الاستكشاف 🚀</button>
                     </div>
                 </div>
@@ -96,6 +89,17 @@
         </div>
     </main>
 
+    <div id="playerBar" class="player-bar" role="region" aria-label="مشغّل التلاوة">
+        <div id="playerName" class="player-name">اضغط تشغيل لتبدأ التلاوة</div>
+        <div class="player-row">
+            <button id="playBtn" class="player-toggle" aria-label="تشغيل" title="تشغيل">
+                <svg class="ic-play" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+                <svg class="ic-pause" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="currentColor"/></svg>
+            </button>
+            <input id="seekBar" class="seek-bar" type="range" min="0" max="100" step="0.1" value="0" aria-label="موضع التلاوة" dir="ltr">
+            <span id="timeLabel" class="time-label" dir="ltr">0:00 / 0:00</span>
+        </div>
+    </div>
     <div id="shareModal" class="glass-modal" style="display: none;">
         <div class="modal-content glass" style="max-width: 400px;">
             <h3 style="color: var(--gold); font-family: 'Amiri', serif; font-size: 2rem; margin-top: 0;">مشاركة كصورة 📸</h3>
@@ -109,6 +113,16 @@
     </div>
 
     <div class="capture-area">
+        <div id="certCard" class="cert-card">
+            <div class="cert-border">
+                <p class="cert-top">شهادة تقدير</p>
+                <p class="cert-line">تشهد هذه الشهادة بأن</p>
+                <h2 id="certName" class="cert-name"></h2>
+                <p class="cert-line">أتمّ(ت) رحلة تعلّم أسماء الله الحسنى التسعة والتسعين</p>
+                <p id="certDate" class="cert-date"></p>
+                <div class="cert-footer">أسماء الله الحسنى التفاعلي</div>
+            </div>
+        </div>
         <div id="captureCard" class="capture-card">
             <h2 id="capName" class="cap-name"></h2>
             <p id="capMeaning" class="cap-meaning"></p>
@@ -119,7 +133,7 @@
 
     <script src="data.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="script.js?v=2"></script>
+    <script src="script.js?v=4"></script>
     <script>
         // Name of the day: one name per calendar day (local date), cycling through the list in order.
         (function () {
