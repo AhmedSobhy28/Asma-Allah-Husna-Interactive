@@ -27,6 +27,11 @@
     </header>
 
     <main id="audioView" class="view-section active">
+        <div id="dailyName" class="daily-name glass" aria-live="polite">
+            <span class="daily-label">اسم اليوم</span>
+            <h2 id="dailyNameText"></h2>
+            <p id="dailyNameMeaning"></p>
+        </div>
         <div class="audio-controls glass">
             <p>استمع وتدبر معاني أسماء الله الحسنى</p>
             <button id="playBtn" class="btn primary-btn">تشغيل النغمة 🎵</button>
@@ -115,5 +120,16 @@
     <script src="data.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="script.js"></script>
+    <script>
+        // Name of the day: one name per calendar day (local date), cycling through the list in order.
+        (function () {
+            if (typeof asmaUlHusna === 'undefined' || !asmaUlHusna.length) return;
+            var d = new Date();
+            var dayNumber = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+            var item = asmaUlHusna[dayNumber % asmaUlHusna.length];
+            document.getElementById('dailyNameText').textContent = item.name;
+            document.getElementById('dailyNameMeaning').textContent = item.meaning;
+        })();
+    </script>
 </body>
 </html>
