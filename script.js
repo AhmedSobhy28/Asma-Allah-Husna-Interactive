@@ -205,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const quizOptionsEl = document.getElementById('quizOptions');
 
     function initInteractiveMap() {
-        mapContainer.innerHTML = ''; const namesToDisplay = asmaUlHusna.filter(item => item.id <= 99).slice(0, 30);
+        mapContainer.innerHTML = ''; const namesToDisplay = asmaUlHusna.filter(item => item.id <= 99);
         namesToDisplay.forEach(item => {
             const node = document.createElement('div'); node.className = 'map-node'; node.setAttribute('data-id', item.id);
             if (item.id < highestUnlockedNode) { node.classList.add('completed'); node.innerHTML = '✅'; }
@@ -214,16 +214,27 @@ document.addEventListener('DOMContentLoaded', () => {
             node.addEventListener('click', () => { if (item.id === highestUnlockedNode) { openQuiz(item); } });
             mapContainer.appendChild(node);
         });
+        if (highestUnlockedNode > namesToDisplay.length) {
+            const done = document.createElement('div'); done.className = 'map-finish';
+            done.innerHTML = '<h3>ما شاء الله! أتممت كل المحطات 🎉</h3><p>جمعت نجومك كلها. يمكنك إعادة الرحلة متى شئت.</p>';
+            const again = document.createElement('button'); again.className = 'btn primary-btn'; again.textContent = 'ابدأ الرحلة من جديد';
+            again.addEventListener('click', () => { highestUnlockedNode = 1; localStorage.setItem('highestMapNode', 1); initInteractiveMap(); });
+            done.appendChild(again); mapContainer.appendChild(done);
+        }
     }
+    // The popups must live directly in <body>: inside a glass card (backdrop-filter) a fixed popup is clipped to that card.
+    document.body.appendChild(quizModal); document.body.appendChild(document.getElementById('planetModal'));
 
     function openQuiz(targetItem) {
-        quizNameEl.textContent = targetItem.name; quizOptionsEl.innerHTML = '';
+        quizNameEl.textContent = targetItem.name; quizOptionsEl.innerHTML = ''; quizOptionsEl.dataset.locked = '0';
         const otherMeanings = asmaUlHusna.filter(i => i.id !== targetItem.id && i.id <= 99);
         const wrongAnswers = shuffleArray(otherMeanings).slice(0, 2); const options = shuffleArray([targetItem, ...wrongAnswers]);
         options.forEach(opt => {
             const btn = document.createElement('button'); btn.className = 'quiz-opt-btn'; btn.textContent = opt.meaning;
             btn.addEventListener('click', () => {
-                if (opt.id === targetItem.id) { btn.classList.add('correct'); setTimeout(() => { kidsStars += 10; updateKidsStars(); highestUnlockedNode++; localStorage.setItem('highestMapNode', highestUnlockedNode); quizModal.style.display = 'none'; initInteractiveMap(); }, 1000); }
+                if (quizOptionsEl.dataset.locked === '1') return;
+                if (opt.id === targetItem.id) {
+                    quizOptionsEl.dataset.locked = '1'; btn.classList.add('correct'); setTimeout(() => { kidsStars += 10; updateKidsStars(); highestUnlockedNode++; localStorage.setItem('highestMapNode', highestUnlockedNode); quizModal.style.display = 'none'; initInteractiveMap(); }, 1000); }
                 else { btn.classList.add('wrong'); setTimeout(() => btn.classList.remove('wrong'), 500); }
             });
             quizOptionsEl.appendChild(btn);
@@ -261,20 +272,25 @@ document.addEventListener('DOMContentLoaded', () => {
         const randomNames = shuffleArray(otherNames).slice(0, 20);
         const glassGradients = ['radial-gradient(circle at 30% 30%, rgba(212,175,55,0.75), rgba(50,40,10,0.85))', 'radial-gradient(circle at 30% 30%, rgba(29,209,161,0.75), rgba(10,50,40,0.85))', 'radial-gradient(circle at 30% 30%, rgba(255,107,107,0.75), rgba(60,20,20,0.85))', 'radial-gradient(circle at 30% 30%, rgba(156,136,255,0.75), rgba(40,30,80,0.85))', 'radial-gradient(circle at 30% 30%, rgba(72,219,251,0.75), rgba(15,45,60,0.85))'];
 
-        for (let i = 0; i < 10; i++) {
-            const diameter = (140 + (i * 75)) * 2;
+        const narrow = galaxyContainer.clientWidth < 600;
+        // On phones: two rings that fit the screen (3 + 5 planets). On wide screens: the original 10 rings.
+        const rings = narrow ? [{ r: 85, n: 3 }, { r: 145, n: 5 }] : null;
+        let planetIdx = 0;
+        for (let i = 0; i < (rings ? rings.length : 10); i++) {
+            const diameter = rings ? rings[i].r * 2 : (140 + (i * 75)) * 2;
             const orbit = document.createElement('div'); orbit.className = 'orbit-ring'; orbit.style.width = `${diameter}px`; orbit.style.height = `${diameter}px`; orbit.style.marginTop = `-${diameter / 2}px`; orbit.style.marginLeft = `-${diameter / 2}px`;
             const duration = 30 + (i * 12); const direction = i % 2 === 0 ? 'spin-right' : 'spin-left'; const counterDirection = direction === 'spin-right' ? 'spin-left' : 'spin-right';
             orbit.style.animation = `${direction} ${duration}s linear infinite`;
 
-            for (let j = 0; j < 2; j++) {
-                const nameItem = randomNames[(i * 2) + j]; if (!nameItem) continue;
+            const perRing = rings ? rings[i].n : 2;
+            for (let j = 0; j < perRing; j++) {
+                const nameItem = randomNames[rings ? planetIdx++ : (i * 2) + j]; if (!nameItem) continue;
                 const wrapper = document.createElement('div'); wrapper.className = 'planet-wrapper';
-                const angle = (j * 180) + (Math.random() * 45); wrapper.style.transform = `rotate(${angle}deg) translateX(${diameter / 2}px)`;
+                const angle = (j * (360 / perRing)) + (Math.random() * 20); wrapper.style.transform = `rotate(${angle}deg) translateX(${diameter / 2}px)`;
                 const rotationFix = document.createElement('div'); rotationFix.className = 'planet-rotation-fix'; rotationFix.style.animation = `${counterDirection} ${duration}s linear infinite`;
                 const planet = document.createElement('div'); planet.className = 'planet'; planet.textContent = nameItem.name; planet.style.background = glassGradients[(i + j) % glassGradients.length];
                 planet.style.setProperty('--anti-tilt', `${-angle}deg`);
-                planet.addEventListener('click', (e) => { e.stopPropagation(); planetNameEl.textContent = nameItem.name; planetMeaningEl.textContent = nameItem.meaning; planetModal.style.display = 'flex'; kidsStars += 1; updateKidsStars(); });
+                planet.addEventListener('click', (e) => { e.stopPropagation(); planetNameEl.textContent = nameItem.name; planetMeaningEl.textContent = nameItem.meaning; planetModal.style.display = 'flex'; });
                 rotationFix.appendChild(planet); wrapper.appendChild(rotationFix); orbit.appendChild(wrapper);
             }
             galaxyContainer.appendChild(orbit);
