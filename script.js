@@ -4,7 +4,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const audio = document.getElementById('audioPlayer');
     const playBtn = document.getElementById('playBtn');
 
-
     const tabBtns = document.querySelectorAll('.tab-btn');
     const views = document.querySelectorAll('.view-section');
     const themeToggle = document.getElementById('themeToggle');
@@ -13,7 +12,6 @@ document.addEventListener('DOMContentLoaded', () => {
     let activeIndex = -1;
     const tasbihData = JSON.parse(localStorage.getItem('tasbihCounts')) || {};
 
-    // متغيرات للمشاركة كصورة
     let nameToShare = '';
     let meaningToShare = '';
     let explanationToShare = '';
@@ -23,15 +21,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const shareDarkBtn = document.getElementById('shareDarkBtn');
     const closeShareModalBtn = document.getElementById('closeShareModalBtn');
 
-    // بيانات ركن الأطفال
     let kidsStars = parseInt(localStorage.getItem('kidsStars')) || 0;
     const kidsStarsCountDisplay = document.getElementById('kidsStarsCount');
 
-    // أزرار التبويبات الفرعية
     const kidsTabBtns = document.querySelectorAll('.kids-tab-btn');
     const kidsGameViews = document.querySelectorAll('.kids-game-view');
 
-    // --- 1. المظهر والخطوط ---
     const savedTheme = localStorage.getItem('theme') || 'light';
     document.documentElement.setAttribute('data-theme', savedTheme);
     updateThemeIcon(savedTheme);
@@ -51,7 +46,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('fontIncrease').addEventListener('click', () => { if (currentFontSize < 24) { currentFontSize += 2; htmlElement.style.fontSize = `${currentFontSize}px`; localStorage.setItem('siteFontSize', currentFontSize); } });
     document.getElementById('fontDecrease').addEventListener('click', () => { if (currentFontSize > 12) { currentFontSize -= 2; htmlElement.style.fontSize = `${currentFontSize}px`; localStorage.setItem('siteFontSize', currentFontSize); } });
 
-    // --- 2. السكرول والبحث ---
     window.addEventListener('scroll', () => { document.body.classList.toggle('is-scrolled', window.scrollY > 80); });
     let isUserScrolling = false; let scrollTimeout;
     const pauseAutoScroll = () => { isUserScrolling = true; clearTimeout(scrollTimeout); scrollTimeout = setTimeout(() => { isUserScrolling = false; }, 2500); };
@@ -66,7 +60,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // --- 3. التبويبات الرئيسية ---
     tabBtns.forEach(btn => {
         btn.addEventListener('click', () => {
             tabBtns.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
@@ -86,16 +79,18 @@ document.addEventListener('DOMContentLoaded', () => {
             kidsTabBtns.forEach(b => b.classList.remove('active'));
             kidsGameViews.forEach(v => v.style.display = 'none');
             btn.classList.add('active');
-            document.getElementById(btn.getAttribute('data-game')).style.display = 'block';
+            const game = btn.getAttribute('data-game');
+            document.getElementById(game).style.display = 'block';
+            // the galaxy needs a visible container to measure, so build it on
+            // its own tab instead of while the map tab is still the only one shown
+            if (game === 'galaxyGame' && !galaxyBuilt) { initGalaxyGame(); galaxyBuilt = true; }
         });
     });
 
-    // --- 4. رسم المحتوى الأساسي وتفعيل المشاركة كصورة ---
     function renderData() {
         const audioFragment = document.createDocumentFragment(); const listFragment = document.createDocumentFragment();
         asmaUlHusna.forEach((item, index) => {
             let currentCount = tasbihData[item.id] || 0;
-            // 🌟 إرسال التفسير أيضاً ضمن بيانات زر المشاركة
             let actionsHTML = item.id <= 99 ? `<div class="card-actions"><button class="action-btn tasbih-btn" data-id="${item.id}">📿 تسبيح (<span class="count">${currentCount}</span>)</button><button class="action-btn share-btn" data-name="${item.name}" data-meaning="${item.meaning}" data-explanation="${item.explanation}">📸 شارك كصورة</button></div>` : '';
 
             const audioCard = document.createElement('div'); audioCard.className = 'name-card glass'; audioCard.id = `name-${index}`;
@@ -116,7 +111,6 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.addEventListener('click', (e) => { e.stopPropagation(); const id = btn.getAttribute('data-id'); tasbihData[id] = (tasbihData[id] || 0) + 1; localStorage.setItem('tasbihCounts', JSON.stringify(tasbihData)); document.querySelectorAll(`.tasbih-btn[data-id="${id}"] .count`).forEach(span => span.textContent = tasbihData[id]); });
         });
 
-        // 🌟 عرض نافذة اختيار المظهر عند ضغط زر المشاركة
         document.querySelectorAll('.share-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -128,32 +122,27 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 🌟 منطق إغلاق النافذة وتوليد الصورة
     closeShareModalBtn.addEventListener('click', () => { shareModal.style.display = 'none'; });
 
     const captureAndShare = async (theme) => {
-        shareModal.style.display = 'none'; // إخفاء النافذة للبدء
+        shareModal.style.display = 'none';
 
         const captureCard = document.getElementById('captureCard');
         document.getElementById('capName').textContent = nameToShare;
         document.getElementById('capMeaning').textContent = meaningToShare;
         document.getElementById('capExplanation').textContent = explanationToShare;
 
-        // تعيين الثيم المطلوب (light أو dark)
         captureCard.className = `capture-card ${theme}`;
 
         try {
-            // أخذ سكرين شوت برمجية للكارت
             const canvas = await html2canvas(captureCard, {
-                scale: 2, // جودة عالية HD
+                scale: 2,
                 useCORS: true,
-                backgroundColor: null // للحفاظ على الشفافية والتدرجات
+                backgroundColor: null
             });
 
-            // تحويلها لصورة قابلة للتحميل
             const imageURL = canvas.toDataURL('image/png');
 
-            // تحميل الصورة تلقائياً لجهاز المستخدم ليشاركها
             const link = document.createElement('a');
             link.download = `اسم_الله_${nameToShare.replace(/\s+/g, '_')}.png`;
             link.href = imageURL;
@@ -178,7 +167,6 @@ document.addEventListener('DOMContentLoaded', () => {
     wireModalClose(document.getElementById('quizModal'), () => { document.getElementById('quizModal').style.display = 'none'; });
     wireModalClose(document.getElementById('planetModal'), () => { document.getElementById('planetModal').style.display = 'none'; });
 
-    // --- 5. الصوت ---
     const seekBar = document.getElementById('seekBar'); const timeLabel = document.getElementById('timeLabel'); const playerName = document.getElementById('playerName');
     const fmt = (t) => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
     let seeking = false; let fixScrollT;
@@ -221,14 +209,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.body.classList.add('has-player');
 
-    // ==========================================
-    // 6. منطق الألعاب (الخريطة والمجرة)
-    // ==========================================
     function updateKidsStars() { kidsStarsCountDisplay.textContent = kidsStars; localStorage.setItem('kidsStars', kidsStars); }
     function shuffleArray(array) { let shuffled = [...array]; for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; } return shuffled; }
 
     let gamesInitialized = false;
-    function initKidsGames() { if (gamesInitialized) return; updateKidsStars(); initInteractiveMap(); initGalaxyGame(); gamesInitialized = true; }
+    let galaxyBuilt = false;
+    function initKidsGames() { if (gamesInitialized) return; updateKidsStars(); initInteractiveMap(); gamesInitialized = true; }
 
     let highestUnlockedNode = parseInt(localStorage.getItem('highestMapNode')) || 1;
     const mapContainer = document.getElementById('mapContainer');
@@ -292,7 +278,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     document.getElementById('closeQuizBtn').addEventListener('click', () => quizModal.style.display = 'none');
 
-    // المجرة 
     const galaxyContainer = document.getElementById('galaxyContainer');
     const planetModal = document.getElementById('planetModal');
     const planetNameEl = document.getElementById('planetName');
@@ -347,7 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     document.getElementById('refreshGalaxyBtn').addEventListener('click', generatePlanets); document.getElementById('closePlanetBtn').addEventListener('click', () => planetModal.style.display = 'none');
 
-    // ---- Speak the name (browser speech synthesis, device voice only; hidden when no Arabic voice is installed) ----
+    // speak buttons stay hidden when the device has no Arabic voice
     const speakBtns = [document.getElementById('speakQuizBtn'), document.getElementById('speakPlanetBtn')];
     let arabicVoice = null;
     function pickVoice() {
@@ -367,7 +352,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('speakQuizBtn').addEventListener('click', () => speakText(quizNameEl.textContent));
     document.getElementById('speakPlanetBtn').addEventListener('click', () => speakText(planetNameEl.textContent));
 
-    // ---- Certificate (same html2canvas approach as the share-as-image feature) ----
+    // certificate uses the same html2canvas path as the share card
     async function makeCertificate(childName) {
         if (!childName) { alert('اكتب اسمك أولاً'); return; }
         localStorage.setItem('kidsName', childName);
