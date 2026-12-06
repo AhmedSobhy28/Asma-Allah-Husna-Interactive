@@ -69,7 +69,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- 3. التبويبات الرئيسية ---
     tabBtns.forEach(btn => {
         btn.addEventListener('click', () => {
-            tabBtns.forEach(b => b.classList.remove('active'));
+            tabBtns.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
+            btn.setAttribute('aria-selected', 'true');
             views.forEach(v => v.style.display = 'none');
             btn.classList.add('active');
             const targetId = btn.getAttribute('data-target');
@@ -166,6 +167,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     shareLightBtn.addEventListener('click', () => captureAndShare('light'));
     shareDarkBtn.addEventListener('click', () => captureAndShare('dark'));
+
+    // Popups close on Escape and on a click on the dark area around them.
+    function wireModalClose(modal, close) {
+        if (!modal) return;
+        modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.style.display && modal.style.display !== 'none') close(); });
+    }
+    wireModalClose(shareModal, () => { shareModal.style.display = 'none'; });
+    wireModalClose(document.getElementById('quizModal'), () => { document.getElementById('quizModal').style.display = 'none'; });
+    wireModalClose(document.getElementById('planetModal'), () => { document.getElementById('planetModal').style.display = 'none'; });
 
     // --- 5. الصوت ---
     const seekBar = document.getElementById('seekBar'); const timeLabel = document.getElementById('timeLabel'); const playerName = document.getElementById('playerName');

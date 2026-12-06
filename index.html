@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>أسماء الله الحسنى</title>
-    <link rel="stylesheet" href="style.css?v=4">
+    <meta name="description" content="موقع تفاعلي لقراءة والاستماع إلى أسماء الله الحسنى التسعة والتسعين مع المعاني والتفسير، ومسبحة، وركن للأطفال.">
+    <meta name="theme-color" content="#0b1320">
+    <link rel="stylesheet" href="style.css?v=5">
     <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -19,14 +21,14 @@
         <h1>أسماء الله الحسنى</h1>
         <input type="text" id="searchInput" class="search-input glass" autocomplete="off" placeholder="🔍 ابحث عن اسم، معنى، أو تفسير...">
 
-        <nav class="tabs">
-            <button class="tab-btn active" data-target="audioView">عرض النغمة</button>
-            <button class="tab-btn" data-target="listView">قائمة الأسماء</button>
-            <button class="tab-btn kids-tab" data-target="kidsView">ركن الأطفال 🎈</button>
+        <nav class="tabs" role="tablist" aria-label="أقسام الموقع">
+            <button class="tab-btn active" role="tab" aria-selected="true" data-target="audioView">عرض النغمة</button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-target="listView">قائمة الأسماء</button>
+            <button class="tab-btn kids-tab" role="tab" aria-selected="false" data-target="kidsView">ركن الأطفال 🎈</button>
         </nav>
     </header>
 
-    <main id="audioView" class="view-section active">
+    <main id="audioView" class="view-section active" role="tabpanel" aria-label="عرض النغمة">
         <div id="dailyName" class="daily-name glass" aria-live="polite">
             <span class="daily-label">اسم اليوم</span>
             <h2 id="dailyNameText"></h2>
@@ -40,16 +42,16 @@
         <div class="names-grid" id="audioNamesContainer"></div>
     </main>
 
-    <main id="listView" class="view-section" style="display: none;">
+    <main id="listView" class="view-section" role="tabpanel" aria-label="قائمة الأسماء" style="display: none;">
         <div class="list-container" id="listNamesContainer"></div>
     </main>
 
-    <main id="kidsView" class="view-section" style="display: none;">
+    <main id="kidsView" class="view-section" role="tabpanel" aria-label="ركن الأطفال" style="display: none;">
         <div class="kids-header glass">
             <h2>مرحباً بك في عالم الأسماء الحسنى 🌟</h2>
             <div class="stars-counter">نجومك: <span id="kidsStarsCount">0</span> ⭐</div>
         </div>
-        <nav class="kids-sub-tabs">
+        <nav class="kids-sub-tabs" role="tablist" aria-label="ألعاب الأطفال">
             <button class="kids-tab-btn active" data-game="interactiveMapGame">خريطة الرحلة 🗺️</button>
             <button class="kids-tab-btn" data-game="galaxyGame">مجرة الأسماء 🌌</button>
         </nav>
@@ -58,7 +60,7 @@
                 <h3>رحلة النور 🗺️</h3>
                 <p>جاوب على السؤال بشكل صحيح عشان تفتح المحطة اللي بعدها وتجمع النجوم!</p>
                 <div class="map-container" id="mapContainer"></div>
-                <div id="quizModal" class="glass-modal" style="display: none;">
+                <div id="quizModal" class="glass-modal" role="dialog" aria-modal="true" aria-labelledby="quizName" style="display: none;">
                     <div class="modal-content glass">
                         <h2 id="quizName" class="quiz-title"></h2>
                         <p class="quiz-question">ما هو المعنى الصحيح لهذا الاسم؟</p>
@@ -77,7 +79,7 @@
                     </div>
                     <div class="galaxy-container" id="galaxyContainer"></div>
                 </div>
-                <div id="planetModal" class="glass-modal" style="display: none;">
+                <div id="planetModal" class="glass-modal" role="dialog" aria-modal="true" aria-labelledby="planetName" style="display: none;">
                     <div class="modal-content galaxy-modal">
                         <h2 id="planetName" class="planet-title"></h2>
                         <p id="planetMeaning" class="planet-desc"></p>
@@ -100,7 +102,7 @@
             <span id="timeLabel" class="time-label" dir="ltr">0:00 / 0:00</span>
         </div>
     </div>
-    <div id="shareModal" class="glass-modal" style="display: none;">
+    <div id="shareModal" class="glass-modal" role="dialog" aria-modal="true" aria-label="مشاركة الاسم كصورة" style="display: none;">
         <div class="modal-content glass" style="max-width: 400px;">
             <h3 style="color: var(--gold); font-family: 'Amiri', serif; font-size: 2rem; margin-top: 0;">مشاركة كصورة 📸</h3>
             <p style="margin-bottom: 25px; font-weight: bold;">اختر المظهر الذي تفضله للصورة:</p>
@@ -133,7 +135,7 @@
 
     <script src="data.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="script.js?v=4"></script>
+    <script src="script.js?v=5"></script>
     <script>
         // Name of the day: one name per calendar day (local date), cycling through the list in order.
         (function () {
